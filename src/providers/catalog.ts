@@ -74,6 +74,13 @@ export function hasCachedModels(slug: string): boolean {
   return Boolean(cached && cached.models.length > 0);
 }
 
+/** Cached catalog models for a provider, or null when nothing reliable is cached. */
+export function cachedModels(slug: string): string[] | null {
+  const cached = cache.get(slug);
+  if (!cached || cached.error || !cached.models.length) return null;
+  return cached.models;
+}
+
 export function fallbackChain(
   registry: ProviderRegistry,
   primary: { slug: string; model: string },

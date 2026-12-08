@@ -79,7 +79,7 @@ function renderProviders() {
         </div>
         <button class="btn secondary" data-role="key" title="Set API key">Key</button>
         <button class="btn secondary" data-role="test" title="Tes key & katalog">Test</button>
-        <button class="btn secondary" data-role="toggle" title="Enable/disable">⏻</button>
+        <button class="btn ${p.enabled ? 'secondary' : 'primary'}" data-role="toggle" title="${p.enabled ? 'Nonaktifkan provider ini' : 'Aktifkan provider ini'}">${p.enabled ? 'Disable' : 'Enable'}</button>
         ${p.builtIn ? '' : '<button class="btn danger" data-role="delete" title="Hapus">✕</button>'}
       </div>`;
 
@@ -116,6 +116,7 @@ function renderProviders() {
       state.config.providers[p.slug] = cfg;
       markDirty();
       p.enabled = cfg.enabled;
+      toast(p.enabled ? `${p.label}: diaktifkan — Apply untuk terapkan` : `${p.label}: dinonaktifkan — Apply untuk terapkan`);
       renderProviders();
       renderDefaultModel();
     });

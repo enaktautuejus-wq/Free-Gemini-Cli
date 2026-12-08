@@ -117,13 +117,16 @@ main { max-width: 1080px; margin: 0 auto; padding: 24px 28px 90px; }
   z-index: 30;
   top: calc(100% + 6px);
   left: 0;
-  right: 0;
+  right: auto;
+  min-width: 340px;
+  max-width: min(640px, 92vw);
   background: var(--panel-2);
   border: 1px solid var(--border);
   border-radius: 10px;
   max-height: 320px;
   overflow: auto;
   padding: 6px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
 }
 .dd-search {
   width: 100%;
@@ -140,12 +143,16 @@ main { max-width: 1080px; margin: 0 auto; padding: 24px 28px 90px; }
 .dd-item {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   gap: 8px;
   padding: 7px 9px;
   border-radius: 7px;
   cursor: pointer;
   font-family: ui-monospace, monospace;
   font-size: 12px;
+  white-space: normal;
+  word-break: break-all;
+  line-height: 1.4;
 }
 .dd-item:hover { background: #1c2027; }
 .dd-item .star { color: var(--warn); }

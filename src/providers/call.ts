@@ -7,7 +7,7 @@ import { parseSse, sseChunk } from '../translate/sse.js';
 import type { GeminiRequest, GeminiResponse, OpenAIChunk } from '../types.js';
 import type { ProviderRegistry } from './registry.js';
 import type { ProviderRuntime } from './types.js';
-import { fallbackChain, fetchModelCatalog } from './catalog.js';
+import { fallbackChain, fetchModelCatalog, cachedModels } from './catalog.js';
 
 export interface UpstreamResult {
   status: number;
@@ -141,6 +141,19 @@ export interface ExecutionOutcome {
   failures: Array<{ slug: string; model: string; error: string }>;
 }
 
+/** A provider may serve a request only when enabled, keyed, and offering the model. */
+function hopUsable(
+  registry: ProviderRegistry,
+  hop: { slug: string; model: string },
+): boolean {
+  const rt = registry.runtime(hop.slug);
+  if (!rt || !rt.enabled) return false;
+  if (rt.keyEnv && !rt.apiKey) return false;
+  const models = rt.models.length ? rt.models : cachedModels(hop.slug);
+  if (models && models.length && !models.includes(hop.model)) return false;
+  return true;
+}
+
 async function autoPickModel(
   registry: ProviderRegistry,
 ): Promise<{ slug: string; model: string } | null> {
@@ -163,9 +176,15 @@ export async function executeGemini(
   stream: boolean,
 ): Promise<ExecutionOutcome> {
   let resolved = registry.resolveModel(modelName);
+  if (resolved && !hopUsable(registry, resolved)) resolved = null;
+  if (!resolved) {
+    const def = registry.getConfig().defaultModel;
+    const viaDefault = def ? registry.resolveModel(def) : null;
+    if (viaDefault && hopUsable(registry, viaDefault)) resolved = viaDefault;
+  }
   if (!resolved) resolved = await autoPickModel(registry);
   if (!resolved) {
-    throw new UpstreamError(400, `Unknown model: ${modelName} — atur default model di panel web`);
+    throw new UpstreamError(502, `Tidak ada provider aktif berkey untuk ${modelName} — cek panel web`);
   }
   const chain = fallbackChain(registry, resolved);
   const failures: Array<{ slug: string; model: string; error: string }> = [];
