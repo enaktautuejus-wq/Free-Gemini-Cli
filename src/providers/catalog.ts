@@ -69,6 +69,11 @@ export function invalidateCatalog(slug: string): void {
   cache.delete(slug);
 }
 
+export function hasCachedModels(slug: string): boolean {
+  const cached = cache.get(slug);
+  return Boolean(cached && cached.models.length > 0);
+}
+
 export function fallbackChain(
   registry: ProviderRegistry,
   primary: { slug: string; model: string },

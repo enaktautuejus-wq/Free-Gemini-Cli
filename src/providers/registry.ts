@@ -96,18 +96,24 @@ export class ProviderRegistry {
     return Boolean(env[def.keyEnv] || process.env[def.keyEnv]);
   }
 
-  /** Parse a gateway model name like "groq/llama-3.3-70b" or "models/groq/llama-3.3-70b". */
+  /** Parse a gateway model name like "groq/llama-3.3-70b" or "models/groq/llama-3.3-70b".
+   * Bare names (e.g. "gemini-2.5-pro") and unknown providers fall back to the
+   * panel-selected defaultModel so the web panel stays the source of truth. */
   resolveModel(name: string): { slug: string; model: string } | null {
     let raw = name.replace(/^models\//, '');
     const idx = raw.indexOf('/');
     if (idx === -1) {
       const def = this.config.defaultModel;
-      if (!def) return null;
+      if (!def || def === name) return null;
       return this.resolveModel(def);
     }
     const slug = raw.slice(0, idx);
     const model = raw.slice(idx + 1);
-    if (!this.defs.has(slug)) return null;
+    if (!this.defs.has(slug)) {
+      const def = this.config.defaultModel;
+      if (!def || def === name) return null;
+      return this.resolveModel(def);
+    }
     return { slug, model };
   }
 

@@ -7,7 +7,7 @@ import { parseSse, sseChunk } from '../translate/sse.js';
 import type { GeminiRequest, GeminiResponse, OpenAIChunk } from '../types.js';
 import type { ProviderRegistry } from './registry.js';
 import type { ProviderRuntime } from './types.js';
-import { fallbackChain } from './catalog.js';
+import { fallbackChain, fetchModelCatalog } from './catalog.js';
 
 export interface UpstreamResult {
   status: number;
@@ -141,6 +141,20 @@ export interface ExecutionOutcome {
   failures: Array<{ slug: string; model: string; error: string }>;
 }
 
+async function autoPickModel(
+  registry: ProviderRegistry,
+): Promise<{ slug: string; model: string } | null> {
+  for (const def of registry.listDefs()) {
+    if (!registry.isEnabled(def.slug) || !registry.hasKey(def.slug)) continue;
+    const rt = registry.runtime(def.slug);
+    if (!rt) continue;
+    if (rt.models.length) return { slug: def.slug, model: rt.models[0] };
+    const { models, error } = await fetchModelCatalog(rt);
+    if (!error && models.length) return { slug: def.slug, model: models[0] };
+  }
+  return null;
+}
+
 /** Execute a Gemini-format request, walking the fallback chain on failure. */
 export async function executeGemini(
   registry: ProviderRegistry,
@@ -148,9 +162,10 @@ export async function executeGemini(
   geminiReq: GeminiRequest,
   stream: boolean,
 ): Promise<ExecutionOutcome> {
-  const resolved = registry.resolveModel(modelName);
+  let resolved = registry.resolveModel(modelName);
+  if (!resolved) resolved = await autoPickModel(registry);
   if (!resolved) {
-    throw new UpstreamError(400, `Unknown model: ${modelName}`);
+    throw new UpstreamError(400, `Unknown model: ${modelName} — atur default model di panel web`);
   }
   const chain = fallbackChain(registry, resolved);
   const failures: Array<{ slug: string; model: string; error: string }> = [];

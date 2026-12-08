@@ -42,11 +42,12 @@ fgc wire       # 3. suntikkan ke Gemini CLI (auto-install bila belum ada;
 fgc gemini     # 4. chat — env & model selalu tersinkron dari panel
 ```
 
-> Dialog `/model` di dalam Gemini CLI kini **menampilkan model FGC** (mis. `groq/llama-3.3-70b`)
-> berdampingan dengan model Gemini bawaan. Saat Apply / simpan key, FGC menulis daftar model
-> provider yang aktif ke `modelConfigs.modelDefinitions` di `~/.gemini/settings.json` (seam resmi,
-> tanpa fork). Setelah sinkronisasi, restart chat via `fgc gemini`. Sinkron ulang manual:
-> `fgc sync-models`.
+> **Panel web = sumber kebenaran model.** Gateway memaksa semua request dengan nama model
+> telanjang (mis. `gemini-2.5-pro` bawaan CLI) atau tak dikenal ke **default model yang dipilih
+> di panel** — berlaku langsung ke chat yang sedang berjalan, tanpa restart. Tanpa default model,
+> gateway otomatis memakai provider berkey pertama yang aktif. Dialog `/model` di CLI
+> (Auto/Manual) tetap ada karena UI Google, tetapi tidak perlu disentuh; model FGC juga tampil
+> di sana via `modelConfigs.modelDefinitions` (sinkron ulang manual: `fgc sync-models`).
 
 ## Perintah
 

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ProviderRegistry } from '../providers/registry.js';
 import { executeGemini, UpstreamError } from '../providers/call.js';
-import { fetchModelCatalog, testProviderKey, invalidateCatalog } from '../providers/catalog.js';
+import { fetchModelCatalog, testProviderKey, invalidateCatalog, hasCachedModels } from '../providers/catalog.js';
 import {
   saveJsonConfig,
   writeEnvValue,
@@ -166,7 +166,8 @@ async function route(
     for (const def of registry.listDefs()) {
       const rt = registry.runtime(def.slug);
       if (!rt) continue;
-      const catalog = await fetchModelCatalog(rt, force);
+      const needRefetch = registry.hasKey(def.slug) && !hasCachedModels(def.slug);
+      const catalog = await fetchModelCatalog(rt, force || needRefetch);
       providers.push({
         slug: def.slug,
         label: def.label,
