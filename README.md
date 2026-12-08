@@ -17,11 +17,19 @@ OpenRouter · OpenCode Zen · Gemini (passthrough) · Ollama/llama.cpp (lokal) �
 
 ## Setup (Termux, 4 langkah)
 
+**Installer (URL aktif saat ini):**
+
 ```bash
-curl -fsSL https://raw.githubusercontent.com/enaktautuejus-wq/Free-Gemini-Cli/main/install-termux.sh | bash
-# atau manual:
+curl -fsSL https://raw.githubusercontent.com/enaktautuejus-wq/Free-Gemini-Cli/vibe/free-gemini-cli-25209f/install-termux.sh | bash
+```
+
+> Setelah PR ini di-merge ke `main`, URL `.../Free-Gemini-Cli/main/install-termux.sh` yang pendek bisa dipakai.
+
+**Atau manual:**
+
+```bash
 pkg install nodejs-lts git ripgrep
-git clone https://github.com/enaktautuejus-wq/Free-Gemini-Cli ~/FGC && cd ~/FGC
+git clone -b vibe/free-gemini-cli-25209f https://github.com/enaktautuejus-wq/Free-Gemini-Cli ~/FGC && cd ~/FGC
 npm install && npm run build && npm link
 ```
 
