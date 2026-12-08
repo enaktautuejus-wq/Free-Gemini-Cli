@@ -5,7 +5,13 @@ import { fileURLToPath } from 'node:url';
 import type { ProviderRegistry } from '../providers/registry.js';
 import { executeGemini, UpstreamError } from '../providers/call.js';
 import { fetchModelCatalog, testProviderKey } from '../providers/catalog.js';
-import { saveJsonConfig, writeEnvValue, loadJsonConfig } from '../config/store.js';
+import {
+  saveJsonConfig,
+  writeEnvValue,
+  loadJsonConfig,
+  removeEnvValue,
+  envValueTail,
+} from '../config/store.js';
 import { syncGeminiModel } from '../cli/gemini-settings.js';
 import { wireShellRc } from '../cli/wire.js';
 import type { GeminiRequest } from '../types.js';
@@ -157,6 +163,7 @@ async function route(
         enabled: rt.enabled,
         hasKey: registry.hasKey(def.slug),
         keyEnv: def.keyEnv,
+        keyTail: def.keyEnv ? envValueTail(def.keyEnv) : '',
         models: catalog.models,
         error: catalog.error,
         configuredModels: rt.models,
@@ -199,8 +206,18 @@ async function route(
       return;
     }
     const keyEnv = def.keyEnv ?? `FGC_CUSTOM_${def.slug.replace(/-/g, '_').toUpperCase()}_API_KEY`;
-    writeEnvValue(keyEnv, String(body.key ?? ''));
-    json(res, 200, { ok: true, keyEnv });
+    const key = String(body.key ?? '');
+    if (!key && !body.clear) {
+      json(res, 400, { error: { message: 'API key kosong — isi dulu, atau pakai Hapus untuk menghapus' } });
+      return;
+    }
+    if (body.clear) {
+      removeEnvValue(keyEnv);
+      json(res, 200, { ok: true, keyEnv, cleared: true });
+      return;
+    }
+    writeEnvValue(keyEnv, key);
+    json(res, 200, { ok: true, keyEnv, tail: key.length <= 4 ? '****' : `••••${key.slice(-4)}` });
     return;
   }
 

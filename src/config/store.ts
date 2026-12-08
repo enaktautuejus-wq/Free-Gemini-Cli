@@ -89,6 +89,18 @@ export function writeEnvValue(key: string, value: string): void {
   saveEnv(env);
 }
 
+export function removeEnvValue(key: string): void {
+  const env = loadEnv();
+  delete env[key];
+  saveEnv(env);
+}
+
+export function envValueTail(key: string): string {
+  const value = readEnvValue(key);
+  if (!value) return '';
+  return value.length <= 4 ? '****' : `••••${value.slice(-4)}`;
+}
+
 export interface ConfigWatcher {
   close(): void;
 }

@@ -26,13 +26,24 @@ function markClean() {
   $('#btn-apply').disabled = true;
 }
 
+function toast(message, isError = false) {
+  const el = document.createElement('div');
+  el.className = `toast ${isError ? 'err' : 'ok'}`;
+  el.textContent = message;
+  document.body.appendChild(el);
+  setTimeout(() => el.classList.add('show'), 10);
+  setTimeout(() => {
+    el.classList.remove('show');
+    setTimeout(() => el.remove(), 300);
+  }, 2600);
+}
+
 function logoUrl(slug) {
   return `/assets/providers/${slug}.svg`;
 }
 
 function renderDefaultModel() {
-  const dm = state.config.defaultModel || '—';
-  $('#default-model').textContent = dm;
+  $('#default-model').textContent = state.config.defaultModel || '—';
 }
 
 function chipFor(p) {
@@ -49,13 +60,14 @@ function renderProviders() {
   for (const p of state.providers) {
     const card = document.createElement('div');
     card.className = 'card';
+    const keyStatus = p.hasKey && p.keyTail ? `tersimpan ${p.keyTail}` : 'belum ada';
     card.innerHTML = `
       <div class="card-head">
         <img class="card-logo" src="${logoUrl(p.slug)}" alt="${p.label}"
              onerror="this.src='/assets/brand/fgc.svg'">
         <div>
           <div class="card-name">${p.label}${p.builtIn ? '' : ' <span class="abbrev">custom</span>'}</div>
-          <div class="card-sub">${p.slug}</div>
+          <div class="card-sub">${p.slug} · key: <span data-role="keystatus">${keyStatus}</span></div>
         </div>
         <span class="chip" data-role="chip"></span>
       </div>
@@ -66,6 +78,7 @@ function renderProviders() {
           <button class="btn dd-toggle" data-role="dd-toggle">Models <span class="caret">▾</span></button>
         </div>
         <button class="btn secondary" data-role="key" title="Set API key">Key</button>
+        <button class="btn secondary" data-role="test" title="Tes key & katalog">Test</button>
         <button class="btn secondary" data-role="toggle" title="Enable/disable">⏻</button>
         ${p.builtIn ? '' : '<button class="btn danger" data-role="delete" title="Hapus">✕</button>'}
       </div>`;
@@ -77,15 +90,24 @@ function renderProviders() {
     card.querySelector('[data-role="count"]').textContent =
       p.models.length ? `${p.models.length} model tersedia` : (p.error ?? 'belum ada katalog');
 
-    card.querySelector('[data-role="key"]').addEventListener('click', async () => {
-      const key = prompt(`API key untuk ${p.label} (${p.keyEnv ?? 'tanpa key env'}):`);
-      if (key === null) return;
-      await api('/panel/api/key', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ slug: p.slug, key }),
-      });
-      await refresh(true);
+    card.querySelector('[data-role="key"]').addEventListener('click', () => openKeyModal(p));
+    card.querySelector('[data-role="test"]').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = '…';
+      try {
+        const r = await api(`/panel/api/test/${p.slug}`, { method: 'POST' });
+        toast(
+          r.ok ? `${p.label}: OK — ${r.models} model` : `${p.label}: gagal — ${r.error ?? 'tidak ada model'}`,
+          !r.ok,
+        );
+        await refresh(true);
+      } catch (err) {
+        toast(`${p.label}: ${err.message}`, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Test';
+      }
     });
 
     card.querySelector('[data-role="toggle"]').addEventListener('click', () => {
@@ -116,6 +138,81 @@ function renderProviders() {
     });
     wrap.appendChild(card);
   }
+}
+
+function openKeyModal(p) {
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay';
+  overlay.innerHTML = `
+    <div class="modal">
+      <h3>API key — ${p.label}</h3>
+      <p class="modal-sub">${p.keyEnv ?? 'provider lokal (tanpa key)'}</p>
+      <p class="modal-status" data-role="status">${
+        p.hasKey ? `Key tersimpan ${p.keyTail ?? ''} — menimpa jika diisi ulang.` : 'Belum ada key tersimpan.'
+      }</p>
+      <input data-role="keyinput" type="password" autocomplete="off" spellcheck="false"
+             placeholder="${p.hasKey ? 'Key baru (menimpa yang lama)' : 'Tempel API key di sini'}">
+      <p class="error-text" data-role="err"></p>
+      <div class="row">
+        <button class="btn primary" data-role="save" disabled>Simpan</button>
+        ${p.hasKey ? '<button class="btn danger" data-role="clear">Hapus</button>' : ''}
+        <span class="spacer"></span>
+        <button class="btn ghost" data-role="cancel">Batal</button>
+      </div>
+    </div>`;
+
+  const input = overlay.querySelector('[data-role="keyinput"]');
+  const saveBtn = overlay.querySelector('[data-role="save"]');
+  const errEl = overlay.querySelector('[data-role="err"]');
+
+  input.addEventListener('input', () => {
+    saveBtn.disabled = input.value.trim().length === 0;
+    errEl.textContent = '';
+  });
+
+  const close = () => overlay.remove();
+
+  saveBtn.addEventListener('click', async () => {
+    const key = input.value.trim();
+    if (!key) { errEl.textContent = 'API key masih kosong'; return; }
+    saveBtn.disabled = true;
+    try {
+      await api('/panel/api/key', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ slug: p.slug, key }),
+      });
+      close();
+      toast(`${p.label}: key tersimpan`);
+      await refresh(true);
+    } catch (err) {
+      errEl.textContent = err.message;
+      saveBtn.disabled = false;
+    }
+  });
+
+  const clearBtn = overlay.querySelector('[data-role="clear"]');
+  if (clearBtn) {
+    clearBtn.addEventListener('click', async () => {
+      try {
+        await api('/panel/api/key', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ slug: p.slug, clear: true }),
+        });
+        close();
+        toast(`${p.label}: key dihapus`);
+        await refresh(true);
+      } catch (err) {
+        errEl.textContent = err.message;
+      }
+    });
+  }
+
+  overlay.querySelector('[data-role="cancel"]').addEventListener('click', close);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+  document.body.appendChild(overlay);
+  input.focus();
 }
 
 function buildDropdown(p) {
@@ -175,6 +272,7 @@ $('#btn-apply').addEventListener('click', async () => {
     body: JSON.stringify({ config: state.config }),
   });
   markClean();
+  toast('Tersimpan & disinkronkan ke Gemini CLI');
   await refresh(true);
 });
 
@@ -221,8 +319,7 @@ async function refresh(force = false) {
 (async () => {
   try {
     await refresh();
-    const dot = $('#gw-status .dot');
-    dot.classList.add('ok');
+    $('#gw-status .dot').classList.add('ok');
     $('#gw-status-text').textContent = `gateway :${location.port}`;
   } catch (err) {
     $('#gw-status-text').textContent = 'gateway error';
