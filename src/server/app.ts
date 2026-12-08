@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ProviderRegistry } from '../providers/registry.js';
 import { executeGemini, UpstreamError } from '../providers/call.js';
-import { fetchModelCatalog, testProviderKey } from '../providers/catalog.js';
+import { fetchModelCatalog, testProviderKey, invalidateCatalog } from '../providers/catalog.js';
 import {
   saveJsonConfig,
   writeEnvValue,
@@ -14,6 +14,10 @@ import {
 } from '../config/store.js';
 import { syncGeminiModel } from '../cli/gemini-settings.js';
 import { wireShellRc } from '../cli/wire.js';
+import {
+  collectFgcModels,
+  syncModelDefinitions,
+} from '../cli/model-definitions.js';
 import type { GeminiRequest } from '../types.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -30,6 +34,16 @@ const MIME: Record<string, string> = {
 };
 
 const MAX_BODY = 64 * 1024 * 1024;
+
+async function syncModelDefinitionsSafely(
+  registry: ProviderRegistry,
+): Promise<number> {
+  try {
+    return syncModelDefinitions(await collectFgcModels(registry)).count;
+  } catch {
+    return 0;
+  }
+}
 
 function readBody(req: http.IncomingMessage): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -194,7 +208,13 @@ async function route(
         wireShellRc(merged.port ?? 8317, merged.defaultModel);
       }
     }
-    json(res, 200, { ok: true });
+    let syncedModels = 0;
+    try {
+      syncedModels = await syncModelDefinitionsSafely(registry);
+    } catch {
+      syncedModels = 0;
+    }
+    json(res, 200, { ok: true, syncedModels });
     return;
   }
 
@@ -213,11 +233,15 @@ async function route(
     }
     if (body.clear) {
       removeEnvValue(keyEnv);
+      invalidateCatalog(def.slug);
+      await syncModelDefinitionsSafely(registry);
       json(res, 200, { ok: true, keyEnv, cleared: true });
       return;
     }
     writeEnvValue(keyEnv, key);
-    json(res, 200, { ok: true, keyEnv, tail: key.length <= 4 ? '****' : `••••${key.slice(-4)}` });
+    invalidateCatalog(def.slug);
+    const syncedModels = await syncModelDefinitionsSafely(registry);
+    json(res, 200, { ok: true, keyEnv, tail: key.length <= 4 ? '****' : `••••${key.slice(-4)}`, syncedModels });
     return;
   }
 

@@ -42,10 +42,11 @@ fgc wire       # 3. suntikkan ke Gemini CLI (auto-install bila belum ada;
 fgc gemini     # 4. chat — env & model selalu tersinkron dari panel
 ```
 
-> Catatan: dialog `/model` di dalam Gemini CLI hardcoded oleh Google (hanya tier Gemini).
-> Pemilihan model multi-provider dilakukan dari **panel FGC** — saat Apply, model otomatis
-> disinkronkan ke `model.name` di `~/.gemini/settings.json` + `GEMINI_MODEL`. Alternatif:
-> `gemini -m groq/llama-3.3-70b`.
+> Dialog `/model` di dalam Gemini CLI kini **menampilkan model FGC** (mis. `groq/llama-3.3-70b`)
+> berdampingan dengan model Gemini bawaan. Saat Apply / simpan key, FGC menulis daftar model
+> provider yang aktif ke `modelConfigs.modelDefinitions` di `~/.gemini/settings.json` (seam resmi,
+> tanpa fork). Setelah sinkronisasi, restart chat via `fgc gemini`. Sinkron ulang manual:
+> `fgc sync-models`.
 
 ## Perintah
 
@@ -56,6 +57,7 @@ fgc gemini     # 4. chat — env & model selalu tersinkron dari panel
 | `fgc wire` | Tulis `~/.gemini/settings.json` + env shell, auto-install Gemini CLI |
 | `fgc doctor` | Diagnosa gateway, key per provider, status wire |
 | `fgc models` | Daftar model gabungan semua provider |
+| `fgc sync-models` | Tulis ulang model FGC ke dialog `/model` Gemini CLI |
 | `fgc chat` | REPL fallback tanpa Gemini CLI (pakai gateway langsung) |
 
 Kelola API key, model, dan custom provider sepenuhnya dari **panel web** `http://127.0.0.1:8317/` — tanpa wizard CLI.

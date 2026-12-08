@@ -266,13 +266,13 @@ document.addEventListener('click', (e) => {
 });
 
 $('#btn-apply').addEventListener('click', async () => {
-  await api('/panel/api/apply', {
+  const r = await api('/panel/api/apply', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ config: state.config }),
   });
   markClean();
-  toast('Tersimpan & disinkronkan ke Gemini CLI');
+  toast(`Tersimpan · ${r.syncedModels ?? 0} model FGC di dialog /model — restart via fgc gemini`);
   await refresh(true);
 });
 

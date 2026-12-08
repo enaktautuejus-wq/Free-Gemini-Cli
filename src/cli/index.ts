@@ -5,6 +5,10 @@ import { runGemini } from './launch.js';
 import { ProviderRegistry } from '../providers/registry.js';
 import { loadJsonConfig } from '../config/store.js';
 import { fetchModelCatalog } from '../providers/catalog.js';
+import {
+  collectFgcModels,
+  syncModelDefinitions,
+} from './model-definitions.js';
 
 const USAGE = `FGC — Free Gemini CLI
 
@@ -13,6 +17,7 @@ Perintah:
   fgc wire        Suntikkan gateway ke Gemini CLI (sekali saja, auto-install CLI)
   fgc doctor      Diagnosa gateway, key provider, wire, dan sinkronisasi model
   fgc models      Daftar model gabungan semua provider
+  fgc sync-models  Tulis model FGC ke dialog /model Gemini CLI
   fgc chat        REPL fallback tanpa Gemini CLI
   fgcd            Jalankan gateway saja (panel: http://127.0.0.1:8317)
 
@@ -58,6 +63,19 @@ async function main(): Promise<void> {
         console.log(`\n${def.label} (${def.slug}):`);
         for (const m of models) console.log(`  ${def.slug}/${m}`);
       }
+      break;
+    }
+    case 'sync-models': {
+      const registry = new ProviderRegistry(loadJsonConfig());
+      const result = syncModelDefinitions(await collectFgcModels(registry));
+      if (result.count === 0) {
+        console.log('Belum ada model FGC \u2014 isi API key di panel web: http://127.0.0.1:8317/');
+        break;
+      }
+      console.log(
+        `${result.changed ? 'Disinkronkan' : 'Sudah ada'}: ${result.count} model FGC \u2192 ${result.file}`,
+      );
+      console.log('Restart chat via `fgc gemini` agar dialog /model memuat model baru.');
       break;
     }
     case 'chat':

@@ -31,9 +31,10 @@ function headersFor(rt: ProviderRuntime): Record<string, string> {
 
 async function callUpstream(
   rt: ProviderRuntime,
+  url: string,
   init: RequestInit,
 ): Promise<Response> {
-  return fetch(rt.baseUrl.replace(/\/$/, ''), {
+  return fetch(url, {
     ...init,
     signal: AbortSignal.timeout(120000),
   });
@@ -47,7 +48,8 @@ async function runOpenAICompat(
 ): Promise<UpstreamResult> {
   const openaiReq = geminiToOpenAI(geminiReq, model);
   openaiReq.stream = stream;
-  const res = await callUpstream(rt, {
+  const url = `${rt.baseUrl.replace(/\/+$/, '')}/chat/completions`;
+  const res = await callUpstream(rt, url, {
     method: 'POST',
     headers: headersFor(rt),
     body: JSON.stringify(stream ? { ...openaiReq, stream_options: { include_usage: true } } : openaiReq),
@@ -97,7 +99,7 @@ async function runGeminiNative(
 ): Promise<UpstreamResult> {
   const method = stream ? 'streamGenerateContent?alt=sse' : 'generateContent';
   const url = `${rt.baseUrl}/v1beta/models/${encodeURIComponent(model)}:${method}`;
-  const res = await callUpstream(rt, {
+  const res = await callUpstream(rt, url, {
     method: 'POST',
     headers: headersFor(rt),
     body: JSON.stringify(geminiReq),

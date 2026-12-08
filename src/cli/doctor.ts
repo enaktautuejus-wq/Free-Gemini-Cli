@@ -4,6 +4,10 @@ import { loadJsonConfig } from '../config/store.js';
 import { fetchModelCatalog } from '../providers/catalog.js';
 import { geminiCliInstalled, geminiSettingsPath } from './wire.js';
 import { syncGeminiModel } from './gemini-settings.js';
+import {
+  collectFgcModels,
+  syncModelDefinitions,
+} from './model-definitions.js';
 
 export async function runDoctor(): Promise<void> {
   const config = loadJsonConfig();
@@ -65,6 +69,15 @@ export async function runDoctor(): Promise<void> {
     }
   } else {
     console.log('○ default model belum diatur — pilih di panel web (dropdown model → Apply)');
+  }
+  try {
+    const registry = new ProviderRegistry();
+    const defs = syncModelDefinitions(await collectFgcModels(registry));
+    console.log(
+      `${defs.count ? '✓' : '○'} dialog /model: ${defs.count} model FGC${defs.changed ? ' (baru ditulis — restart via fgc gemini)' : ''}`,
+    );
+  } catch (err) {
+    console.log(`✗ dialog /model: sinkronisasi gagal — ${err instanceof Error ? err.message : String(err)}`);
   }
   console.log(`${geminiCliInstalled() ? '✓' : '✗'} Gemini CLI ${geminiCliInstalled() ? 'terpasang' : 'tidak ditemukan → fgc wire (auto-install)'}`);
   console.log('\nTip: jalankan chat selalu dengan `fgc gemini` agar env gateway selalu benar.');

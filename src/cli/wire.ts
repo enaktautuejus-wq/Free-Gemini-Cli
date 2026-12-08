@@ -3,6 +3,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { geminiSettingsPath, syncGeminiModel } from './gemini-settings.js';
+import {
+  collectFgcModels,
+  syncModelDefinitions,
+} from './model-definitions.js';
+import { ProviderRegistry } from '../providers/registry.js';
 
 const WIRE_BLOCK_START = '# >>> fgc wire >>>';
 const WIRE_BLOCK_END = '# <<< fgc wire <<<';
@@ -99,6 +104,17 @@ export async function runWire(port: number, defaultModel?: string): Promise<void
     const synced = syncGeminiModel(defaultModel);
     console.log(
       `${synced ? 'Disinkronkan' : 'Sudah ada'}: model.name = ${defaultModel} (dipakai CLI saat startup)`,
+    );
+  }
+  try {
+    const registry = new ProviderRegistry();
+    const defs = syncModelDefinitions(await collectFgcModels(registry));
+    console.log(
+      `${defs.changed ? 'Disinkronkan' : 'Sudah ada'}: ${defs.count} model FGC ke dialog /model Gemini CLI`,
+    );
+  } catch (err) {
+    console.log(
+      `\u25cb sinkronisasi model /model dilewati: ${err instanceof Error ? err.message : String(err)}`,
     );
   }
   const rc = wireShellRc(port, defaultModel);
