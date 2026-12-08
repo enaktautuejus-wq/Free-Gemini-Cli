@@ -2,13 +2,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { geminiSettingsPath, syncGeminiModel } from './gemini-settings.js';
 
 const WIRE_BLOCK_START = '# >>> fgc wire >>>';
 const WIRE_BLOCK_END = '# <<< fgc wire <<<';
-
-function geminiSettingsPath(): string {
-  return path.join(os.homedir(), '.gemini', 'settings.json');
-}
 
 export { geminiSettingsPath };
 
@@ -44,7 +41,10 @@ function shellRc(): string {
   return path.join(os.homedir(), '.bashrc');
 }
 
-export function wireShellRc(port: number): { changed: boolean; file: string } {
+export function wireShellRc(
+  port: number,
+  defaultModel?: string,
+): { changed: boolean; file: string } {
   const file = shellRc();
   let content = '';
   try {
@@ -52,14 +52,23 @@ export function wireShellRc(port: number): { changed: boolean; file: string } {
   } catch {
     content = '';
   }
-  const block = [
+  const lines = [
     WIRE_BLOCK_START,
     'export GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:' + port,
     'export GEMINI_API_KEY=fgc-local',
-    WIRE_BLOCK_END,
-  ].join('\n');
+  ];
+  if (defaultModel) lines.push(`export GEMINI_MODEL=${defaultModel}`);
+  lines.push(WIRE_BLOCK_END);
+  const block = lines.join('\n');
   if (content.includes(WIRE_BLOCK_START)) {
-    if (content.includes(`127.0.0.1:${port}`)) return { changed: false, file };
+    if (content.includes(`127.0.0.1:${port}`)) {
+      if (defaultModel && !content.includes(`GEMINI_MODEL=${defaultModel}`)) {
+        const re = new RegExp(`${WIRE_BLOCK_START}[\\s\\S]*?${WIRE_BLOCK_END}`);
+        fs.writeFileSync(file, content.replace(re, block));
+        return { changed: true, file };
+      }
+      return { changed: false, file };
+    }
     const re = new RegExp(`${WIRE_BLOCK_START}[\\s\\S]*?${WIRE_BLOCK_END}`);
     fs.writeFileSync(file, content.replace(re, block));
     return { changed: true, file };
@@ -81,12 +90,18 @@ export function installGeminiCli(): boolean {
   return res.status === 0;
 }
 
-export async function runWire(port: number): Promise<void> {
+export async function runWire(port: number, defaultModel?: string): Promise<void> {
   const settings = wireSettings();
   console.log(
     `${settings.changed ? 'Ditulis' : 'Sudah ada'}: ${settings.file} (auth=gemini-api-key, login Google dilewati)`,
   );
-  const rc = wireShellRc(port);
+  if (defaultModel) {
+    const synced = syncGeminiModel(defaultModel);
+    console.log(
+      `${synced ? 'Disinkronkan' : 'Sudah ada'}: model.name = ${defaultModel} (dipakai CLI saat startup)`,
+    );
+  }
+  const rc = wireShellRc(port, defaultModel);
   console.log(
     `${rc.changed ? 'Ditulis' : 'Sudah ada'}: ${rc.file} (GOOGLE_GEMINI_BASE_URL → 127.0.0.1:${port})`,
   );
@@ -100,5 +115,5 @@ export async function runWire(port: number): Promise<void> {
   } else {
     console.log('Gemini CLI: sudah terpasang');
   }
-  console.log('\nSelesai. Jalankan: source ~/.bashrc && gemini');
+  console.log('\nSelesai. Jalankan chat dengan: fgc gemini');
 }

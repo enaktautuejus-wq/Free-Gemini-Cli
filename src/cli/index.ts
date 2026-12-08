@@ -1,7 +1,7 @@
-import { runSetup } from './setup.js';
-import { runWire, geminiSettingsPath, wireShellRc, wireSettings } from './wire.js';
+import { runWire, wireShellRc, wireSettings } from './wire.js';
 import { runDoctor } from './doctor.js';
 import { runChat } from './chat.js';
+import { runGemini } from './launch.js';
 import { ProviderRegistry } from '../providers/registry.js';
 import { loadJsonConfig } from '../config/store.js';
 import { fetchModelCatalog } from '../providers/catalog.js';
@@ -9,12 +9,14 @@ import { fetchModelCatalog } from '../providers/catalog.js';
 const USAGE = `FGC — Free Gemini CLI
 
 Perintah:
-  fgc setup     Wizard API key + config awal
-  fgc wire      Suntikkan gateway ke Gemini CLI (sekali saja)
-  fgc doctor    Diagnosa gateway, key provider, dan wire
-  fgc models    Daftar model gabungan semua provider
-  fgc chat      REPL chat fallback (tanpa Gemini CLI)
-  fgc wire-patch  Tulis ulang settings.json + rc tanpa cek CLI
+  fgc gemini      Chat! (start gateway otomatis + env benar + model tersinkron)
+  fgc wire        Suntikkan gateway ke Gemini CLI (sekali saja, auto-install CLI)
+  fgc doctor      Diagnosa gateway, key provider, wire, dan sinkronisasi model
+  fgc models      Daftar model gabungan semua provider
+  fgc chat        REPL fallback tanpa Gemini CLI
+  fgcd            Jalankan gateway saja (panel: http://127.0.0.1:8317)
+
+Kelola API key & model dari panel web: http://127.0.0.1:8317/
 `;
 
 function gatewayPort(): number {
@@ -22,17 +24,19 @@ function gatewayPort(): number {
 }
 
 async function main(): Promise<void> {
-  const cmd = process.argv[2] ?? 'help';
+  const cmd = process.argv[2];
+  const rest = process.argv.slice(3);
   switch (cmd) {
-    case 'setup':
-      await runSetup();
+    case 'gemini':
+    case 'go':
+      await runGemini(rest);
       break;
     case 'wire':
-      await runWire(gatewayPort());
+      await runWire(gatewayPort(), loadJsonConfig().defaultModel || undefined);
       break;
     case 'wire-patch': {
       const s = wireSettings();
-      const rc = wireShellRc(gatewayPort());
+      const rc = wireShellRc(gatewayPort(), loadJsonConfig().defaultModel || undefined);
       console.log(`settings: ${s.file} (${s.changed ? 'updated' : 'unchanged'})`);
       console.log(`shell rc: ${rc.file} (${rc.changed ? 'updated' : 'unchanged'})`);
       break;

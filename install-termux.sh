@@ -26,9 +26,9 @@ npm link
 
 echo
 echo "FGC terpasang. Langkah selanjutnya:"
-echo "  1) fgc setup    # isi API key provider"
-echo "  2) fgcd         # jalankan gateway (127.0.0.1:8317)"
-echo "  3) fgc wire     # suntikkan ke Gemini CLI (auto-install bila belum ada)"
-echo "  4) gemini       # mulai chat"
+echo "  1) fgcd &                                # jalankan gateway"
+echo "  2) buka http://127.0.0.1:8317/  → isi API key provider, pilih default model → Apply"
+echo "  3) fgc wire                              # suntikkan ke Gemini CLI (sekali, auto-install bila belum ada)"
+echo "  4) fgc gemini                            # mulai chat (env & model selalu tersinkron)"
 echo
 echo "Panel: http://127.0.0.1:8317/"

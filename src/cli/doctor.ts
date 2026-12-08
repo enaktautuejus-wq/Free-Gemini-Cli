@@ -1,10 +1,9 @@
+import fs from 'node:fs';
 import { ProviderRegistry } from '../providers/registry.js';
 import { loadJsonConfig } from '../config/store.js';
 import { fetchModelCatalog } from '../providers/catalog.js';
 import { geminiCliInstalled, geminiSettingsPath } from './wire.js';
-import fs from 'node:fs';
-
-const GATEWAY = 'http://127.0.0.1:8317';
+import { syncGeminiModel } from './gemini-settings.js';
 
 export async function runDoctor(): Promise<void> {
   const config = loadJsonConfig();
@@ -18,16 +17,15 @@ export async function runDoctor(): Promise<void> {
   } catch {
     gatewayUp = false;
   }
-  console.log(`${gatewayUp ? '✓' : '✗'} gateway ${gatewayUp ? `listening :${port}` : `tidak jalan → jalankan 'fgcd'`}`);
+  console.log(`${gatewayUp ? '✓' : '✗'} gateway ${gatewayUp ? `listening :${port}` : `tidak jalan → jalankan 'fgcd' (atau langsung 'fgc gemini', start otomatis)`}`);
 
   if (gatewayUp) {
     const registry = new ProviderRegistry();
+    let anyKey = false;
     for (const def of registry.listDefs()) {
       if (!registry.isEnabled(def.slug)) continue;
-      if (!registry.hasKey(def.slug)) {
-        console.log(`○ ${def.label}: belum ada key${def.keyEnv ? ` (${def.keyEnv})` : ' (lokal)'}`);
-        continue;
-      }
+      if (!registry.hasKey(def.slug)) continue;
+      anyKey = true;
       const rt = registry.runtime(def.slug);
       if (!rt) continue;
       const { models, error } = await fetchModelCatalog(rt);
@@ -36,6 +34,9 @@ export async function runDoctor(): Promise<void> {
       } else {
         console.log(`✓ ${def.label}: key valid, ${models.length} model`);
       }
+    }
+    if (!anyKey) {
+      console.log('✗ Belum ada API key. Isi dari panel web: http://127.0.0.1:8317/ (Key → Apply)');
     }
   }
 
@@ -47,14 +48,24 @@ export async function runDoctor(): Promise<void> {
     wired = false;
   }
   console.log(`${wired ? '✓' : '✗'} wire: ~/.gemini/settings.json ${wired ? 'auth=gemini-api-key' : 'belum di-wire → fgc wire'}`);
-  console.log(`${geminiCliInstalled() ? '✓' : '✗'} Gemini CLI ${geminiCliInstalled() ? 'terpasang' : 'tidak ditemukan → fgc wire (auto-install)'}`);
 
   if (config.defaultModel) {
-    console.log(`✓ default model: ${config.defaultModel}`);
+    let modelSynced = false;
+    try {
+      const raw = JSON.parse(fs.readFileSync(geminiSettingsPath(), 'utf8'));
+      modelSynced = raw?.model?.name === config.defaultModel;
+    } catch {
+      modelSynced = false;
+    }
+    if (!modelSynced) {
+      const ok = syncGeminiModel(config.defaultModel);
+      console.log(`${ok ? '✓' : '✗'} sinkronisasi model: model.name → ${config.defaultModel}${ok ? ' (baru ditulis)' : ' (gagal tulis settings)'}`);
+    } else {
+      console.log(`✓ sinkronisasi model: model.name = ${config.defaultModel}`);
+    }
   } else {
-    console.log('○ default model belum diatur (jalankan fgc setup)');
+    console.log('○ default model belum diatur — pilih di panel web (dropdown model → Apply)');
   }
-  if (config.fallback?.length) {
-    console.log(`✓ fallback chain: ${config.fallback.join(' → ')}`);
-  }
+  console.log(`${geminiCliInstalled() ? '✓' : '✗'} Gemini CLI ${geminiCliInstalled() ? 'terpasang' : 'tidak ditemukan → fgc wire (auto-install)'}`);
+  console.log('\nTip: jalankan chat selalu dengan `fgc gemini` agar env gateway selalu benar.');
 }

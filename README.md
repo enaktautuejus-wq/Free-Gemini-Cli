@@ -26,23 +26,31 @@ npm install && npm run build && npm link
 ```
 
 ```bash
-fgc setup     # 1. wizard API key → ~/.fgc/gateway.env (chmod 600)
-fgcd          # 2. gateway di 127.0.0.1:8317 (panel: http://127.0.0.1:8317)
-fgc wire      # 3. suntikkan ke Gemini CLI (auto-install bila belum ada;
-              #    auth=gemini-api-key → login Google dilewati)
-gemini        # 4. chat — /model menampilkan semua model provider tertaut
+fgcd &         # 1. gateway di 127.0.0.1:8317
+# 2. buka panel http://127.0.0.1:8317/ → isi API key provider,
+#    pilih default model (dropdown + search) → Apply
+fgc wire       # 3. suntikkan ke Gemini CLI (auto-install bila belum ada;
+#               auth=gemini-api-key → login Google dilewati)
+fgc gemini     # 4. chat — env & model selalu tersinkron dari panel
 ```
+
+> Catatan: dialog `/model` di dalam Gemini CLI hardcoded oleh Google (hanya tier Gemini).
+> Pemilihan model multi-provider dilakukan dari **panel FGC** — saat Apply, model otomatis
+> disinkronkan ke `model.name` di `~/.gemini/settings.json` + `GEMINI_MODEL`. Alternatif:
+> `gemini -m groq/llama-3.3-70b`.
 
 ## Perintah
 
 | Perintah | Fungsi |
 |---|---|
-| `fgc setup` | Wizard API key + default model + fallback chain |
+| `fgc gemini` | **Chat**: start gateway otomatis + env benar + model tersinkron, lalu exec `gemini` |
 | `fgcd [--port N]` | Jalankan gateway (foreground) |
 | `fgc wire` | Tulis `~/.gemini/settings.json` + env shell, auto-install Gemini CLI |
 | `fgc doctor` | Diagnosa gateway, key per provider, status wire |
 | `fgc models` | Daftar model gabungan semua provider |
 | `fgc chat` | REPL fallback tanpa Gemini CLI (pakai gateway langsung) |
+
+Kelola API key, model, dan custom provider sepenuhnya dari **panel web** `http://127.0.0.1:8317/` — tanpa wizard CLI.
 
 ## Endpoint gateway (protokol Gemini-native)
 

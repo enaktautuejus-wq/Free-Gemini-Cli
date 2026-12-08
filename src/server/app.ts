@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url';
 import type { ProviderRegistry } from '../providers/registry.js';
 import { executeGemini, UpstreamError } from '../providers/call.js';
 import { fetchModelCatalog, testProviderKey } from '../providers/catalog.js';
-import { readEnvValue, saveJsonConfig, writeEnvValue } from '../config/store.js';
+import { saveJsonConfig, writeEnvValue, loadJsonConfig } from '../config/store.js';
+import { syncGeminiModel } from '../cli/gemini-settings.js';
+import { wireShellRc } from '../cli/wire.js';
 import type { GeminiRequest } from '../types.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -179,6 +181,11 @@ async function route(
     if (body.config && typeof body.config === 'object') {
       saveJsonConfig({ ...registry.getConfig(), ...body.config });
       registry.reload();
+      const merged = loadJsonConfig();
+      if (merged.defaultModel) {
+        syncGeminiModel(merged.defaultModel);
+        wireShellRc(merged.port ?? 8317, merged.defaultModel);
+      }
     }
     json(res, 200, { ok: true });
     return;
