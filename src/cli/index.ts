@@ -1,0 +1,77 @@
+import { runSetup } from './setup.js';
+import { runWire, geminiSettingsPath, wireShellRc, wireSettings } from './wire.js';
+import { runDoctor } from './doctor.js';
+import { runChat } from './chat.js';
+import { ProviderRegistry } from '../providers/registry.js';
+import { loadJsonConfig } from '../config/store.js';
+import { fetchModelCatalog } from '../providers/catalog.js';
+
+const USAGE = `FGC — Free Gemini CLI
+
+Perintah:
+  fgc setup     Wizard API key + config awal
+  fgc wire      Suntikkan gateway ke Gemini CLI (sekali saja)
+  fgc doctor    Diagnosa gateway, key provider, dan wire
+  fgc models    Daftar model gabungan semua provider
+  fgc chat      REPL chat fallback (tanpa Gemini CLI)
+  fgc wire-patch  Tulis ulang settings.json + rc tanpa cek CLI
+`;
+
+function gatewayPort(): number {
+  return loadJsonConfig().port ?? 8317;
+}
+
+async function main(): Promise<void> {
+  const cmd = process.argv[2] ?? 'help';
+  switch (cmd) {
+    case 'setup':
+      await runSetup();
+      break;
+    case 'wire':
+      await runWire(gatewayPort());
+      break;
+    case 'wire-patch': {
+      const s = wireSettings();
+      const rc = wireShellRc(gatewayPort());
+      console.log(`settings: ${s.file} (${s.changed ? 'updated' : 'unchanged'})`);
+      console.log(`shell rc: ${rc.file} (${rc.changed ? 'updated' : 'unchanged'})`);
+      break;
+    }
+    case 'doctor':
+      await runDoctor();
+      break;
+    case 'models': {
+      const registry = new ProviderRegistry(loadJsonConfig());
+      for (const def of registry.listDefs()) {
+        if (!registry.isEnabled(def.slug) || !registry.hasKey(def.slug)) continue;
+        const rt = registry.runtime(def.slug);
+        if (!rt) continue;
+        const { models, error } = await fetchModelCatalog(rt);
+        if (error) {
+          console.error(`✗ ${def.slug}: ${error}`);
+          continue;
+        }
+        console.log(`\n${def.label} (${def.slug}):`);
+        for (const m of models) console.log(`  ${def.slug}/${m}`);
+      }
+      break;
+    }
+    case 'chat':
+      await runChat();
+      break;
+    case 'start':
+    case 'serve': {
+      const { startServer } = await import('../server/index.js');
+      startServer();
+      break;
+    }
+    default:
+      console.log(USAGE);
+      break;
+  }
+}
+
+main().catch((err) => {
+  console.error(err instanceof Error ? err.message : err);
+  process.exit(1);
+});

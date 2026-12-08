@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="14" fill="#000000"/>
+  <path d="M18 40 v-6 a14 14 0 0 1 28 0 v6" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <rect x="14" y="38" width="8" height="12" rx="4" fill="#ffffff"/>
+  <rect x="42" y="38" width="8" height="12" rx="4" fill="#ffffff"/>
+  <text x="32" y="30" text-anchor="middle" font-family="monospace" font-size="14" font-weight="bold" fill="#ffffff">FGC</text>
+</svg>

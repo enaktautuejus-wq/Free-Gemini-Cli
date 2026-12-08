@@ -1,0 +1,66 @@
+{
+  "deepseek": {
+    "color": "#5786FE",
+    "logo": true
+  },
+  "mistralai": {
+    "color": "#FA520F",
+    "logo": true
+  },
+  "huggingface": {
+    "color": "#FFD21E",
+    "logo": true
+  },
+  "nvidia": {
+    "color": "#76B900",
+    "logo": true
+  },
+  "ollama": {
+    "color": "#000000",
+    "logo": true
+  },
+  "openrouter": {
+    "color": "#94A3B8",
+    "logo": true
+  },
+  "google": {
+    "color": "#4285F4",
+    "logo": true
+  },
+  "anthropic": {
+    "color": "#191919",
+    "logo": true
+  },
+  "lmstudio": {
+    "color": "#000000",
+    "logo": true
+  },
+  "perplexity": {
+    "color": "#1FB8CD",
+    "logo": true
+  },
+  "groq": {
+    "color": "#9ca3af",
+    "logo": false
+  },
+  "cerebras": {
+    "color": "#9ca3af",
+    "logo": false
+  },
+  "openai": {
+    "color": "#9ca3af",
+    "logo": false
+  },
+  "opencode": {
+    "color": "#9ca3af",
+    "logo": false
+  },
+  "llamacpp": {
+    "color": "#9ca3af",
+    "logo": false
+  },
+  "gemini": {
+    "color": "#9ca3af",
+    "logo": false
+  }
+}
